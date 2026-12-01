@@ -19,7 +19,7 @@
   const fmtH = h => R.calc.fmtHoras(h);
   const redondear = n => Math.round(n * 100) / 100;
   let depositos = [];          // todas las cargas visibles
-  let empleadoId = null;
+  let empleadoId = null, debeHoras = 0;
 
   const delEmpleado = id => depositos.filter(n => n.empleado_id === id);
   const paraElegido = () => (document.querySelector('input[name="banco-para"]:checked') || {}).value || "cobrar";
@@ -60,6 +60,7 @@
     const horas = Number($("banco-horas").value) || 0;
     $("banco-info").innerHTML = `En la billetera: <strong>${esc(fmtH(b.h50))}</strong> al 50% · <strong>${esc(fmtH(b.h100))}</strong> al 100%.` +
       (horas > 0 ? ` Después de usar ${esc(fmtH(horas))} al ${recargo}% quedan <strong>${esc(fmtH(Math.max(0, disp - horas)))}</strong> al ${recargo}%.` : "");
+    if (debeHoras > 0.005) $("banco-info").innerHTML += ` <br><strong style="color:var(--alerta)">Debe ${esc(fmtH(debeHoras))} en la cuenta de horas</strong> (días o permisos pedidos): con "Cubrir horas que debe" se descuentan de esa deuda. Con "Tiempo libre" la deuda queda.`;
     $("banco-obs").placeholder = paraElegido() === "otro" ? "Contá para qué se usan (obligatorio)" : "Opcional";
     $("banco-obs-label").textContent = paraElegido() === "otro" ? "Detalle (obligatorio)" : "Detalle";
   }
@@ -74,9 +75,18 @@
     $("banco-fecha").value = hoy();
     $("banco-obs").value = "";
     $("banco-error").textContent = "";
+    debeHoras = 0;
     actualizar();
     $("dlg-banco").showModal();
     $("banco-horas").focus();
+    // Si debe horas (día o permiso pedido), lo lógico es cubrir esa deuda con la billetera
+    R.vistaHoras.saldoDe(id).then(c => {
+      if (empleadoId !== id || !c || !(c.saldo > 0.005)) return;
+      debeHoras = c.saldo;
+      document.querySelector('input[name="banco-para"][value="deuda"]').checked = true;
+      $("banco-horas").value = Math.round(Math.min(c.saldo, b.h50 >= b.h100 ? b.h50 : b.h100) * 100) / 100 || "";
+      actualizar();
+    }).catch(() => {});
   }
 
   async function guardar(ev) {
@@ -87,6 +97,9 @@
     if (para === "otro" && !obs) return ($("banco-error").textContent = "Contá para qué se usan las horas.");
     const { faltan } = R.calc.repartirBanco(delEmpleado(empleadoId), recargo, horas);
     if (faltan > 0.005) return ($("banco-error").textContent = `Solo hay ${fmtH(horas - faltan)} al ${recargo}% en la billetera.`);
+    if (debeHoras > 0.005 && (para === "libre" || para === "otro") && !await R.util.confirmar(`${nombreEmpleado(app().empleado(empleadoId))} debe ${fmtH(debeHoras)} en la cuenta de horas. Si el tiempo libre es por un día o permiso ya cargado como pedido, elegí "Cubrir horas que debe": si no, gasta estas horas y la deuda queda igual.
+
+¿Usarlas como ${para === "libre" ? "tiempo libre" : "otro uso"} igual?`, { titulo: "Debe horas", aceptar: "Usar igual" })) return;
     const fecha = $("banco-fecha").value || hoy();
     $("banco-guardar").disabled = true;
     try {

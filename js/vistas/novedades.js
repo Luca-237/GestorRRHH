@@ -188,7 +188,10 @@
     const mio = ++pedido;
     if (saldoCache.id !== id) {
       el.textContent = "Calculando la cuenta de horas…";
-      try { saldoCache = { id, cuenta: await R.vistaHoras.saldoDe(id) }; }
+      try {
+        const [cuenta, cargas] = await Promise.all([R.vistaHoras.saldoDe(id), R.api.novedades.bancoHoras().catch(() => [])]);
+        saldoCache = { id, cuenta, billetera: R.calc.bancoHoras(cargas.filter(n => n.empleado_id === id)).total };
+      }
       catch (err) { el.textContent = err.message; return; }
       if (mio !== pedido) return; // ya cambiaron algo mientras se calculaba
     }
@@ -202,7 +205,8 @@
     const txt = x => Math.abs(x) < 0.005 ? "0 h" : x > 0 ? `debe ${fmtH(x)}` : `tiene ${fmtH(x)} a favor`;
     const dias = t.unidad === "dias" ? ` (${fmtNum(cantidad)} ${cantidad === 1 ? "día" : "días"} × jornada de ${fmtNum(Number(e.jornada_horas) || R.calc.JORNADA_POR_DEFECTO, 1)} h; los sábados valen ${R.calc.JORNADA_SABADO} h)` : "";
     el.innerHTML = `Cuenta de horas de ${esc(e.nombre || e.apellido)}: hoy <strong>${esc(txt(saldo))}</strong>.` +
-      (mov ? ` Este movimiento ${signo > 0 ? "suma" : "descuenta"} ${esc(fmtH(mov))}${esc(dias)} → queda: <strong>${esc(txt(saldo + mov))}</strong>.` : "");
+      (mov ? ` Este movimiento ${signo > 0 ? "suma" : "descuenta"} ${esc(fmtH(mov))}${esc(dias)} → queda: <strong>${esc(txt(saldo + mov))}</strong>.` : "") +
+      (signo > 0 && saldoCache.billetera > 0.005 ? ` <br><strong>Tiene ${esc(fmtH(saldoCache.billetera))} a favor en la billetera.</strong> Para pagar este pedido con esas horas: después de guardarlo, en Cuenta de horas → Usar horas → "Cubrir horas que debe" (no "Tiempo libre").` : "");
   }
 
   // ---------- Horas de más días: "+" agrega un renglón con fecha (por defecto el día siguiente) y horas ----------
