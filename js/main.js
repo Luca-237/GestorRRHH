@@ -145,6 +145,7 @@
   }
 
   function salir() {
+    if (R.deshacer) R.deshacer.limpiar();
     R.estado = estadoInicial();
     vistaActual = null;
   }
@@ -159,6 +160,7 @@
     catch (e) { A.mostrar("pantalla-login"); return A.errorLogin(e.message); }
 
     R.util.iniciarDialogos();
+    R.deshacer.iniciar();   // botón Deshacer y Ctrl+Z (anota los cambios que se hagan desde acá)
     R.util.iniciarAyudas();
     A.iniciar({ alIngresar: entrar, alIngresarCindy: entrarConCindy, alSalir: salir });
     Object.values(VISTAS).forEach(v => v().iniciar());

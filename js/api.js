@@ -209,6 +209,7 @@
   // ---------- Eventos del calendario ----------
   const eventos = {
     entre: (desde, hasta) => todo(() => sb.from("eventos").select("*").lte("fecha_desde", hasta).gte("fecha_hasta", desde).order("fecha_desde")),
+    async obtener(id) { return chequear(await sb.from("eventos").select("*").eq("id", id).maybeSingle()); },
     async crear(d) { return chequear(await sb.from("eventos").insert(d).select().single()); },
     async actualizar(id, d) { return chequear(await sb.from("eventos").update(d).eq("id", id).select().single()); },
     async eliminar(id) { chequear(await sb.from("eventos").delete().eq("id", id)); },

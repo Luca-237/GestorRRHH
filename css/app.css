@@ -415,3 +415,9 @@ dialog.dlg-pregunta { width:min(440px, calc(100vw - 32px)); }
 .salir-cindy[hidden], .via[hidden] { display:none; }
 .via { display:inline-block; margin-left:6px; padding:2px 7px; border:1px solid var(--linea-fuerte); border-radius:999px; font-size:10.5px; color:var(--muted); }
 .tabla .chip-login { display:inline-block; margin:3px 4px 0 0; padding:1px 7px; border:1px solid var(--linea-fuerte); border-radius:999px; font-size:10.5px; color:var(--muted); }
+
+/* Botón Deshacer (arriba): también con Ctrl+Z */
+.btn-deshacer { display:inline-flex; align-items:center; gap:6px; margin-left:auto; padding:6px 12px; }
+.btn-deshacer svg { width:16px; height:16px; }
+.btn-deshacer:disabled { opacity:.45; cursor:default; }
+@media (max-width: 600px) { .btn-deshacer span { display:none; } .btn-deshacer { padding:6px 8px; } }

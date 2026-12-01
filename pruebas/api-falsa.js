@@ -278,6 +278,7 @@
     },
     eventos: {
       entre: (desde, hasta) => espera(eventosDemo.filter(e => e.fecha_desde <= hasta && e.fecha_hasta >= desde)),
+      obtener: async id => copia(eventosDemo.find(e => e.id === id) || null),
       crear: async d => { const e = { id: nuevoId(), ...d }; eventosDemo.push(e); return copia(e); },
       actualizar: async (id, d) => { const e = eventosDemo.find(x => x.id === id); Object.assign(e, d); return copia(e); },
       eliminar: async id => { eventosDemo.splice(eventosDemo.findIndex(e => e.id === id), 1); },
